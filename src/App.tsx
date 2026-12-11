@@ -42,7 +42,17 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 const navItems = MEMBER_NAV.map(item => ({ ...item, icon: item.icon as IconName }))
-const navItemsWithPage = navItems.map(item => ({ ...item, page: item.label }))
+const memberSideNav: { label: string; page: string; icon: IconName }[] = [
+  { label: 'Home', page: 'Home', icon: 'home' },
+  { label: 'Explore Circles', page: 'Explore', icon: 'compass' },
+  { label: 'Activities', page: 'Explore', icon: 'calendar' },
+  { label: 'Community Moments', page: 'Community Moments', icon: 'spark' },
+  { label: 'My Circles', page: 'My Circles', icon: 'users' },
+  { label: 'My Participation', page: 'My Participation', icon: 'clock' },
+  { label: 'Notifications', page: 'Notifications', icon: 'bell' },
+  { label: 'Profile', page: 'Profile', icon: 'user' },
+  { label: 'Settings', page: 'Settings', icon: 'settings' },
+]
 const adminNav = ADMIN_NAV.map(item => ({ ...item, icon: item.icon as IconName }))
 
 const activities = [
@@ -445,7 +455,7 @@ function MyCoast({ go, role, saved, requested, openActivity, openReview }: { go:
     { title: 'My reviews', icon: 'spark', items: ['Lagoon Picnic Morning'], empty: '', action: 'View review', open: openReview, fallback: () => go('Attendance History') },
   ]
   return <div className="page">
-    <span className="section-kicker">Your participation</span><h1>My Coast</h1><p className="page-intro">Keep track of what you’ve joined, what you’ve saved and what’s coming up.</p>
+    <span className="section-kicker">Your participation</span><h1>My Participation</h1><p className="page-intro">Keep track of what you’ve joined, what you’ve saved and what’s coming up.</p>
     <div className="mt-8 grid gap-4 lg:grid-cols-2">{sections.map(section => <section key={section.title} className="rounded-2xl border border-[var(--line)] bg-white p-5">
       <h2 className="mb-3 flex items-center gap-3 text-lg font-semibold text-[var(--navy)]"><Icon name={section.icon} />{section.title}</h2>
       {section.items.length ? section.items.map(item => <button key={item} className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-[var(--line)] py-2 text-left text-sm" onClick={() => section.open(item)}><span><b className="block">{item}</b><span className="text-[var(--muted)]">{section.action}</span></span><Icon name="chevron" /></button>) : <><p className="mb-2 text-sm text-[var(--muted)]">{section.empty}</p><PrimaryButton kind="secondary" onClick={section.fallback}>Explore activities</PrimaryButton></>}
@@ -501,8 +511,8 @@ export default function App() {
   const managementPages = ['Organiser Applications','Members','Activities','Audit History','Platform Settings','Managed Circles','Managed Activities','Create Activity','Activity Management','Record Attendance','Create Announcement','Analytics','Moderation Queue','Case Details','Moderation Action','Circle Approvals','Approval Review','Application Review','Appointments','Restrictions']
   const renderPage = () => {
     if (page === 'Home') return <Home setPage={go} openActivity={openActivity} openMoment={openMoment} town={town} setTown={setTown} />
-    if (page === 'Explore') return <Explore open={go} openActivity={openActivity} />
-    if (page === 'My Coast') return <MyCoast go={go} role={role} saved={saved} requested={requested} openActivity={openActivity} openReview={() => openMoment(0)} />
+    if (page === 'Explore' || page === 'Activities') return <Explore open={go} openActivity={openActivity} />
+    if (page === 'My Coast' || page === 'My Participation') return <MyCoast go={go} role={role} saved={saved} requested={requested} openActivity={openActivity} openReview={() => openMoment(0)} />
     if (page === 'Discovered Activity') {
       const activity = activities.find(a => a.title === activityName) ?? activities[0]
       const isSaved = saved.includes(activity.title)
@@ -545,13 +555,13 @@ export default function App() {
     return <SimplePage page={page} notify={notify} />
   }
 
-  const activeNav = (role === 'Administrator' && adminNav.some(item => item.page === page)) ? page : navItems.some(item => item.label === page) ? page : page === 'Moment Details' ? 'Community Moments' : page === 'Discovered Activity' ? (history.at(-1) === 'My Circles' ? 'My Circles' : 'Explore') : /My Circles|My Activities|Attendance|Participation/.test(page) ? 'My Circles' : /Review|Profile|Settings/.test(page) ? 'Profile' : ''
+  const activeNav = (role === 'Administrator' && adminNav.some(item => item.page === page)) ? page : navItems.some(item => item.label === page) ? page : page === 'Moment Details' ? 'Community Moments' : page === 'Discovered Activity' ? (history.at(-1) === 'My Circles' ? 'My Circles' : 'Explore') : page === 'My Participation' ? 'My Participation' : /My Circles|My Activities|Attendance|Participation/.test(page) ? 'My Circles' : page === 'Settings' ? 'Settings' : /Review|Profile|Settings/.test(page) ? 'Profile' : ''
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <button className="logo-button" onClick={() => go('Home')}><Logo /></button>
-        <nav aria-label="Primary navigation">{(role === 'Administrator' ? adminNav : navItemsWithPage).map(item => <button key={item.label} aria-current={activeNav === item.page ? 'page' : undefined} className={activeNav === item.page ? 'active' : ''} onClick={() => go(item.page)}><Icon name={item.icon} /><span>{item.label}</span>{activeNav === item.page && <i />}</button>)}<button aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(true)}><Icon name="bell" /><span>Notifications</span></button></nav>
+        <nav aria-label="Primary navigation">{(role === 'Administrator' ? adminNav : memberSideNav).map(item => <button key={item.label} aria-current={activeNav === item.page ? 'page' : undefined} className={activeNav === item.page ? 'active' : ''} onClick={() => item.page === 'Notifications' ? setNotificationsOpen(true) : go(item.page)}><Icon name={item.icon} /><span>{item.label}</span>{activeNav === item.page && <i />}</button>)}</nav>
         {role !== 'Member' && <button className="workspace-entry" onClick={() => go(role)}><Icon name="shield" /><span><b>{role} workspace</b><small>Switch to management</small></span><Icon name="chevron" size={16} /></button>}
         <div className="sidebar-note"><Icon name="spark" /><b>Become an organiser</b><p>Bring people together by hosting welcoming activities in your community.</p><button onClick={() => go('Organiser Application')}>Start your application</button></div>
         <button className="sidebar-profile" onClick={() => go('Profile')}><span className="avatar small">A</span><span><b>Alex Jacobs</b><small>{role} · Swakopmund</small></span><Icon name="chevron" size={16} /></button>
